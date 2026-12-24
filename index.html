@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouTube Time Machine (2005–2016)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; font-family: system-ui, sans-serif; background: #111; }
+
+    /* --- Visual Thumbnail Strip Switcher --- */
+    .switcher-bar {
+      height: 82px;
+      background: #141414;
+      color: #ffffff;
+      border-bottom: 1px solid #2e2e2e;
+      display: flex;
+      align-items: center;
+      padding: 6px 12px;
+      gap: 12px;
+      z-index: 100;
+    }
+
+    .switcher-brand {
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .switcher-brand .badge {
+      background: #cc181e;
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: 11px;
+      width: fit-content;
+    }
+
+    /* Scrollable Visual Era Cards */
+    .year-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      flex: 1;
+    }
+
+    .era-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #222226;
+      border: 2px solid #38383f;
+      border-radius: 5px;
+      padding: 3px;
+      cursor: pointer;
+      flex-shrink: 0;
+      width: 92px;
+      color: #d4d4d8;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .era-card:hover {
+      border-color: #888;
+      transform: translateY(-1px);
+      color: #fff;
+    }
+    .era-card[aria-pressed="true"] {
+      border-color: #cc181e;
+      background: #2d181a;
+      color: #ffffff;
+      font-weight: 700;
+    }
+
+    .era-card img {
+      width: 100%;
+      height: 44px;
+      object-fit: cover;
+      object-position: top;
+      border-radius: 3px;
+      background: #2f2f35;
+      display: block;
+    }
+
+    .era-card span {
+      font-size: 11px;
+      margin-top: 3px;
+      line-height: 1;
+    }
+
+    /* --- Hover Enlarged Preview Popover --- */
+    .hover-preview {
+      position: fixed;
+      top: 88px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 320px;
+      background: #1c1c20;
+      border: 1px solid #444;
+      border-radius: 6px;
+      padding: 8px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7);
+      color: #fff;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      z-index: 200;
+    }
+    .hover-preview.visible { opacity: 1; }
+    .hover-preview img {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      object-fit: cover;
+      object-position: top;
+      border-radius: 4px;
+      background: #2a2a2f;
+      display: block;
+    }
+    .hover-preview .caption {
+      margin-top: 6px;
+      font-size: 12px;
+    }
+    .hover-preview .caption strong { color: #ff5c5c; }
+    .hover-preview .caption p { font-size: 11px; color: #bbb; margin-top: 2px; }
+
+    /* --- Active Layout Frame --- */
+    .era-frame {
+      width: 100%;
+      height: calc(100vh - 82px);
+      border: none;
+      display: block;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="switcher-bar">
+    <div class="switcher-brand">
+      <span class="badge">YouTube</span>
+      <span>2005–2016</span>
+    </div>
+
+    <nav class="year-strip" id="year-strip" aria-label="Select YouTube Era"></nav>
+  </header>
+
+  <!-- Enlarged Preview on Hover -->
+  <div class="hover-preview" id="hover-preview" aria-hidden="true">
+    <img id="hover-img" src="" alt="Enlarged era preview" />
+    <div class="caption">
+      <strong id="hover-title"></strong>
+      <p id="hover-desc"></p>
+    </div>
+  </div>
+
+  <iframe id="era-frame" class="era-frame" src="layouts/2005.html" title="YouTube Layout"></iframe>
+
+  <script>
+    const ERAS = {
+      2005: { name: "Early Beta", img: "previews/2005.png", desc: "780px fixed layout, 'Your Digital Video Repository', no star ratings." },
+      2006: { name: "Broadcast Yourself", img: "previews/2006.png", desc: "Glossy blue gradient tabs, 5-star red rating widget, silver Flash bar." },
+      2007: { name: "Web 2.0 Refine", img: "previews/2007.png", desc: "Tabbed Related/Playlists sidebar, rounded gray boxes, subscribe button." },
+      2008: { name: "Widescreen Shift", img: "previews/2008.png", desc: "16:9 widescreen player option, cleaner header, inline video responses." },
+      2009: { name: "HD & Clean Watch", img: "previews/2009.png", desc: "720p/1080p toggle, simplified watch chrome, final year of 5-star ratings." },
+      2010: { name: "5-Star Removal", img: "previews/2010.png", desc: "Thumbs Up/Down replaces stars, collapsible description, right-rail suggestions." },
+      2011: { name: "Cosmic Panda (Early)", img: "previews/2011.png", desc: "Dark charcoal theater stage, unified playlist/channel bar below video." },
+      2012: { name: "Cosmic Panda", img: "previews/2012.png", desc: "Full dark stage (#1b1b1b), left Guide sidebar, wider player framing." },
+      2013: { name: "Hitchhiker / One Channel", img: "previews/2013.png", desc: "Light gray (#f1f1f1) background, flat white cards, slide-out Guide drawer." },
+      2014: { name: "Hitchhiker Flat", img: "previews/2014.png", desc: "Roboto typography, crisp 1px card borders, red subscribe pill with count." },
+      2015: { name: "Transparent Player", img: "previews/2015.png", desc: "Auto-hiding translucent player controls, cleaner watch card spacing." },
+      2016: { name: "Material Transition", img: "previews/2016.png", desc: "Refined Hitchhiker cards, end-screen overlays, modern red/white top bar." }
+    };
+
+    const strip = document.getElementById("year-strip");
+    const frame = document.getElementById("era-frame");
+    const hoverBox = document.getElementById("hover-preview");
+    const hoverImg = document.getElementById("hover-img");
+    const hoverTitle = document.getElementById("hover-title");
+    const hoverDesc = document.getElementById("hover-desc");
+
+    // Fallback SVG placeholder if previews/YYYY.png isn't added yet
+    function fallbackPreview(year) {
+      const svg = `<svg xmlns="http://w3.org" width="160" height="100">
+        <rect width="100%" height="100%" fill="#26262b"/>
+        <rect x="10" y="10" width="90" height="55" fill="#000" stroke="#555"/>
+        <rect x="108" y="10" width="42" height="80" fill="#333"/>
+        <text x="55" y="42" fill="#fff" font-family="sans-serif" font-size="14" font-weight="bold" text-anchor="middle">${year}</text>
+      </svg>`;
+      return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+    }
+
+    let currentYear = Number(new URLSearchParams(location.search).get("year"))
+      || Number(localStorage.getItem("yt_selected_year"))
+      || 2005;
+    if (!ERAS[currentYear]) currentYear = 2005;
+
+    Object.entries(ERAS).forEach(([yearStr, info]) => {
+      const year = Number(yearStr);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "era-card";
+      btn.dataset.year = year;
+
+      const img = document.createElement("img");
+      img.src = info.img;
+      img.alt = `${year} YouTube preview`;
+      img.onerror = () => { img.src = fallbackPreview(year); };
+
+      const label = document.createElement("span");
+      label.textContent = year;
+
+      btn.append(img, label);
+      btn.addEventListener("click", () => selectYear(year));
+      btn.addEventListener("mouseenter", () => {
+        hoverImg.src = img.src;
+        hoverTitle.textContent = `${year} — ${info.name}`;
+        hoverDesc.textContent = info.desc;
+        const rect = btn.getBoundingClientRect();
+        hoverBox.style.left = `${Math.min(Math.max(rect.left + rect.width / 2, 170), window.innerWidth - 170)}px`;
+        hoverBox.classList.add("visible");
+      });
+      btn.addEventListener("mouseleave", () => hoverBox.classList.remove("visible"));
+
+      strip.appendChild(btn);
+    });
+
+    function selectYear(year) {
+      currentYear = year;
+      localStorage.setItem("yt_selected_year", String(year));
+      const url = new URL(window.location);
+      url.searchParams.set("year", year);
+      history.replaceState({}, "", url);
+
+      frame.src = `layouts/${year}.html`;
+      document.querySelectorAll(".era-card").forEach((c) => {
+        c.setAttribute("aria-pressed", String(Number(c.dataset.year) === year));
+      });
+    }
+
+    selectYear(currentYear);
+  </script>
+</body>
+</html>
+
